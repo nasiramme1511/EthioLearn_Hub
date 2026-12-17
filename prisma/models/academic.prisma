@@ -1,0 +1,219 @@
+enum ExamCategoryKey {
+  EXIT
+  ENTRANCE
+  FRESHMAN
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  GRADUATED
+  SUSPENDED
+  COMPLETED
+}
+
+model University {
+  id          String    @id @default(uuid()) @db.Uuid
+  name        String    @unique
+  shortName   String?
+  description String?
+  city        String?
+  region      String?
+  website     String?
+  logoUrl     String?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt   DateTime? @db.Timestamptz(3)
+
+  users           User[]
+  userRoles       UserRole[]
+  colleges        College[]
+  departments     Department[]
+  programs        Program[]
+  academicYears   AcademicYear[]
+  courses         Course[]
+  topics          Topic[]
+  examAccesses    ExamAccess[]
+  enrollments     StudentEnrollment[]
+  questions       Question[]
+  sources         QuestionSource[]
+  exams           Exam[]
+  materials       Material[]
+  attempts        ExamAttempt[]
+  activities      LearningActivity[]
+  notifications   Notification[]
+  tickets         SupportTicket[]
+  auditLogs       AuditLog[]
+  leaderboards    LeaderboardSnapshot[]
+
+  @@index([isActive])
+}
+
+model College {
+  id           String    @id @default(uuid()) @db.Uuid
+  universityId String    @db.Uuid
+  name         String
+  code         String
+  description  String?
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt    DateTime? @db.Timestamptz(3)
+
+  university  University   @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  departments Department[]
+
+  @@unique([universityId, code])
+  @@index([universityId])
+  @@index([universityId, isActive])
+}
+
+model Department {
+  id           String    @id @default(uuid()) @db.Uuid
+  universityId String    @db.Uuid
+  collegeId    String    @db.Uuid
+  name         String
+  code         String
+  description  String?
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt    DateTime? @db.Timestamptz(3)
+
+  university  University          @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  college     College             @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  programs    Program[]
+  courses     Course[]
+  exams       Exam[]
+  materials   Material[]
+  enrollments StudentEnrollment[]
+  userRoles   UserRole[]
+
+  @@unique([collegeId, code])
+  @@index([universityId])
+  @@index([universityId, isActive])
+}
+
+model Program {
+  id           String    @id @default(uuid()) @db.Uuid
+  universityId String    @db.Uuid
+  departmentId String    @db.Uuid
+  name         String
+  code         String
+  description  String?
+  durationYears Int      @default(4)
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt    DateTime? @db.Timestamptz(3)
+
+  university      University          @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  department      Department          @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  programCourses  ProgramCourse[]
+  enrollments     StudentEnrollment[]
+
+  @@unique([departmentId, code])
+  @@index([universityId])
+  @@index([universityId, isActive])
+}
+
+model AcademicYear {
+  id           String    @id @default(uuid()) @db.Uuid
+  universityId String?   @db.Uuid
+  year         Int
+  label        String
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+
+  university University?       @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  semesters  Semester[]
+  exams      Exam[]
+  enrollments StudentEnrollment[]
+
+  @@unique([universityId, year])
+}
+
+model Semester {
+  id             String   @id @default(uuid()) @db.Uuid
+  academicYearId String   @db.Uuid
+  name           String
+  number         Int
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  academicYear   AcademicYear    @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  programCourses ProgramCourse[]
+
+  @@unique([academicYearId, number])
+}
+
+model Course {
+  id           String    @id @default(uuid()) @db.Uuid
+  universityId String    @db.Uuid
+  departmentId String?   @db.Uuid
+  code         String
+  title        String
+  description  String?
+  creditHours  Int       @default(3)
+  level        Int?
+  isFreshman   Boolean   @default(false)
+  category     ExamCategoryKey @default(EXIT)
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt    DateTime? @db.Timestamptz(3)
+
+  university      University        @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  department      Department?       @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  programCourses  ProgramCourse[]
+  topics          Topic[]
+  questions       Question[]
+  exams           Exam[]
+  materials       Material[]
+  studyProgress   StudyProgress[]
+  studyPlanItems  StudyPlanItem[]
+  leaderboards    LeaderboardSnapshot[]
+
+  @@unique([universityId, code])
+  @@index([universityId, category])
+  @@index([universityId, isActive])
+  @@index([departmentId])
+}
+
+model ProgramCourse {
+  id         String  @id @default(uuid()) @db.Uuid
+  programId  String  @db.Uuid
+  courseId   String  @db.Uuid
+  semesterId String? @db.Uuid
+  isCore     Boolean @default(true)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  program   Program    @relation(fields: [programId], references: [id], onDelete: Cascade)
+  course    Course     @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  semester  Semester?  @relation(fields: [semesterId], references: [id], onDelete: SetNull)
+
+  @@unique([programId, courseId])
+  @@index([courseId])
+}
+
+model StudentEnrollment {
+  id             String           @id @default(uuid()) @db.Uuid
+  userId         String           @db.Uuid
+  universityId   String           @db.Uuid
+  departmentId   String?          @db.Uuid
+  programId      String?          @db.Uuid
+  academicYearId String?          @db.Uuid
+  studentId      String
+  status         EnrollmentStatus @default(ACTIVE)
+  enrolledAt     DateTime         @default(now()) @db.Timestamptz(3)
+  createdAt      DateTime         @default(now()) @db.Timestamptz(3)
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  university   University    @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  department   Department?   @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  program      Program?      @relation(fields: [programId], references: [id], onDelete: SetNull)
+  academicYear AcademicYear? @relation(fields: [academicYearId], references: [id], onDelete: SetNull)
+
+  @@unique([universityId, studentId])
+  @@index([userId])
+  @@index([departmentId])
+}

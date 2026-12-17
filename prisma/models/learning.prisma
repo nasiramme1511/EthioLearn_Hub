@@ -1,0 +1,173 @@
+enum MaterialType {
+  TEXTBOOK
+  CHAPTER_NOTES
+  LECTURE
+  SUMMARY
+  PAST_EXAM
+  REFERENCE
+  OTHER
+}
+
+enum MaterialStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  PUBLISHED
+  REJECTED
+  ARCHIVED
+}
+
+enum FileStatus {
+  PENDING
+  UPLOADED
+  FAILED
+}
+
+enum BookmarkTargetType {
+  QUESTION
+  MATERIAL
+  EXAM
+}
+
+enum StudyPlanStatus {
+  ACTIVE
+  COMPLETED
+  PAUSED
+  ARCHIVED
+}
+
+model Material {
+  id            String        @id @default(uuid()) @db.Uuid
+  universityId  String        @db.Uuid
+  courseId      String?       @db.Uuid
+  departmentId  String?       @db.Uuid
+  title         String
+  description   String?
+  type          MaterialType  @default(CHAPTER_NOTES)
+  status        MaterialStatus @default(DRAFT)
+  category      ExamCategoryKey @default(EXIT)
+  academicYear  Int?
+  isPremium     Boolean       @default(false)
+  createdById   String        @db.Uuid
+  approvedById  String?       @db.Uuid
+  publishedAt   DateTime?     @db.Timestamptz(3)
+  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
+  deletedAt     DateTime?     @db.Timestamptz(3)
+
+  university   University       @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  course       Course?          @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  department   Department?      @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  createdBy    User             @relation("MaterialCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  approvedBy   User?            @relation("MaterialApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  files        MaterialFile[]
+  bookmarks    Bookmark[]
+  progress     StudyProgress[]
+  planItems    StudyPlanItem[]
+
+  @@index([universityId, status])
+  @@index([courseId, status])
+  @@index([category, status])
+}
+
+model MaterialFile {
+  id          String     @id @default(uuid()) @db.Uuid
+  materialId  String     @db.Uuid
+  fileName    String
+  mimeType    String
+  sizeBytes   Int
+  storageKey  String
+  checksum    String
+  version     Int        @default(1)
+  status      FileStatus @default(PENDING)
+  uploadedById String    @db.Uuid
+  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
+
+  material   Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  uploadedBy User     @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@unique([materialId, version])
+  @@index([storageKey])
+}
+
+// A bookmark points to exactly one target type. Separate nullable foreign keys keep
+// referential integrity; the service ensures one and only one is populated.
+model Bookmark {
+  id           String             @id @default(uuid()) @db.Uuid
+  userId       String             @db.Uuid
+  universityId String?            @db.Uuid
+  targetType   BookmarkTargetType
+  questionId   String?            @db.Uuid
+  examId       String?            @db.Uuid
+  materialId   String?            @db.Uuid
+  createdAt    DateTime           @default(now()) @db.Timestamptz(3)
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question   Question?  @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  exam       Exam?      @relation(fields: [examId], references: [id], onDelete: Cascade)
+  material   Material?  @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, targetType, questionId])
+  @@unique([userId, targetType, examId])
+  @@unique([userId, targetType, materialId])
+  @@index([userId, createdAt])
+}
+
+model StudyProgress {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @db.Uuid
+  universityId   String?   @db.Uuid
+  courseId       String?   @db.Uuid
+  topicId        String?   @db.Uuid
+  materialId     String?   @db.Uuid
+  lastPosition   Int?
+  progressPercent Int      @default(0)
+  completed      Boolean   @default(false)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @db.Timestamptz(3)
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course   Course?   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  topic    Topic?    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  material Material? @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
+  @@index([courseId])
+}
+
+model StudyPlan {
+  id           String          @id @default(uuid()) @db.Uuid
+  userId       String          @db.Uuid
+  universityId String?         @db.Uuid
+  title        String
+  startDate    DateTime        @db.Date
+  endDate      DateTime        @db.Date
+  status       StudyPlanStatus @default(ACTIVE)
+  createdAt    DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime        @updatedAt @db.Timestamptz(3)
+
+  user  User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items StudyPlanItem[]
+
+  @@index([userId, status])
+}
+
+model StudyPlanItem {
+  id          String    @id @default(uuid()) @db.Uuid
+  planId      String    @db.Uuid
+  courseId    String?   @db.Uuid
+  topicId     String?   @db.Uuid
+  materialId  String?   @db.Uuid
+  title       String
+  position    Int
+  targetDate  DateTime? @db.Date
+  completedAt DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+
+  plan     StudyPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  course   Course?   @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  topic    Topic?    @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  material Material? @relation(fields: [materialId], references: [id], onDelete: SetNull)
+
+  @@unique([planId, position])
+}

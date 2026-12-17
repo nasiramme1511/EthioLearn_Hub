@@ -1,0 +1,234 @@
+enum ExamStatus {
+  DRAFT
+  PENDING_REVIEW
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ExamAccessPolicy {
+  PUBLIC
+  ENROLLED
+  SUBSCRIPTION
+  INVITE_ONLY
+}
+
+enum ExamMode {
+  PRACTICE
+  TIMED
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  AUTO_SUBMITTED
+  CANCELLED
+  EXPIRED
+}
+
+enum AttemptEventType {
+  ATTEMPT_STARTED
+  ANSWER_SAVED
+  QUESTION_FLAGGED
+  QUESTION_UNFLAGGED
+  HEARTBEAT
+  RESUMED
+  SUBMITTED
+  TIMEOUT
+  ERROR
+}
+
+model Exam {
+  id                String          @id @default(uuid()) @db.Uuid
+  universityId      String          @db.Uuid
+  departmentId      String?         @db.Uuid
+  courseId          String          @db.Uuid
+  academicYearId    String?         @db.Uuid
+  category          ExamCategoryKey @default(EXIT)
+  title             String
+  description       String?
+  instructions      String?
+  status            ExamStatus      @default(DRAFT)
+  accessPolicy      ExamAccessPolicy @default(PUBLIC)
+  durationMinutes   Int             @default(45)
+  passMarkPercent   Int?
+  maxAttempts       Int?
+  retakeCooldownHours Int?
+  isPremium         Boolean         @default(false)
+  questionCount     Int             @default(0)
+  totalMarks        Int             @default(0)
+  createdById       String          @db.Uuid
+  publishedAt       DateTime?       @db.Timestamptz(3)
+  startsAt          DateTime?       @db.Timestamptz(3)
+  endsAt            DateTime?       @db.Timestamptz(3)
+  createdAt         DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime        @updatedAt @db.Timestamptz(3)
+  deletedAt         DateTime?       @db.Timestamptz(3)
+
+  university    University       @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  department    Department?      @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  course        Course           @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  academicYear  AcademicYear?    @relation(fields: [academicYearId], references: [id], onDelete: SetNull)
+  createdBy     User             @relation("ExamCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  sections      ExamSection[]
+  questions     ExamQuestion[]
+  accesses      ExamAccess[]
+  attempts      ExamAttempt[]
+  results       ExamResult[]
+  bookmarks     Bookmark[]
+
+  @@unique([universityId, title])
+  @@index([universityId, status])
+  @@index([category, status])
+  @@index([departmentId])
+  @@index([courseId])
+  @@index([publishedAt])
+  @@index([academicYearId])
+  @@index([status, startsAt, endsAt])
+  @@index([universityId, departmentId, status])
+}
+
+model ExamSection {
+  id          String   @id @default(uuid()) @db.Uuid
+  examId      String   @db.Uuid
+  name        String
+  position    Int
+  description String?
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  exam      Exam           @relation(fields: [examId], references: [id], onDelete: Cascade)
+  questions ExamQuestion[]
+
+  @@unique([examId, position])
+}
+
+model ExamQuestion {
+  id         String   @id @default(uuid()) @db.Uuid
+  examId     String   @db.Uuid
+  questionId String   @db.Uuid
+  sectionId  String?  @db.Uuid
+  position   Int
+  points     Int      @default(1)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  exam     Exam         @relation(fields: [examId], references: [id], onDelete: Cascade)
+  question Question     @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  section  ExamSection? @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+
+  @@unique([examId, questionId])
+  @@index([examId, position])
+  @@index([questionId])
+}
+
+model ExamAccess {
+  id           String    @id @default(uuid()) @db.Uuid
+  examId       String    @db.Uuid
+  userId       String?   @db.Uuid
+  universityId String?   @db.Uuid
+  roleId       String?   @db.Uuid
+  isAllowed    Boolean   @default(true)
+  expiresAt    DateTime? @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+
+  exam       Exam        @relation(fields: [examId], references: [id], onDelete: Cascade)
+  user       User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  university University? @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  role       Role?       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@index([examId, userId])
+  @@index([universityId])
+}
+
+model ExamAttempt {
+  id             String        @id @default(uuid()) @db.Uuid
+  examId         String        @db.Uuid
+  userId         String        @db.Uuid
+  universityId   String        @db.Uuid
+  mode           ExamMode      @default(TIMED)
+  status         AttemptStatus @default(IN_PROGRESS)
+  seed           Int
+  startedAt      DateTime      @default(now()) @db.Timestamptz(3)
+  deadlineAt     DateTime?     @db.Timestamptz(3)
+  submittedAt    DateTime?     @db.Timestamptz(3)
+  timeSpentSeconds Int         @default(0)
+  currentQuestionId String?    @db.Uuid
+  presentation   Json?
+  /** Immutable snapshot of question text, options, points and grading keys at attempt start. */
+  questionSnapshot Json?
+  idempotencyKey String        @unique
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+
+  exam       Exam            @relation(fields: [examId], references: [id], onDelete: Restrict)
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  university University      @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  answers    AttemptAnswer[]
+  events     AttemptEvent[]
+  result     ExamResult?
+
+  @@unique([examId, userId, idempotencyKey])
+  @@index([userId, status])
+  @@index([examId, status])
+  @@index([universityId])
+}
+
+model AttemptAnswer {
+  id               String    @id @default(uuid()) @db.Uuid
+  attemptId        String    @db.Uuid
+  questionId       String    @db.Uuid
+  selectedOptionIds String[]
+  textAnswer       String?
+  booleanAnswer    Boolean?
+  flagged          Boolean   @default(false)
+  visited          Boolean   @default(false)
+  answeredAt       DateTime? @db.Timestamptz(3)
+  feedbackRevealedAt DateTime? @db.Timestamptz(3)
+  /** Monotonic per-answer revision used for optimistic autosave concurrency. */
+  revision         Int       @default(0)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
+
+  attempt  ExamAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question Question    @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@unique([attemptId, questionId])
+  @@index([attemptId, flagged])
+  @@index([attemptId, revision])
+}
+
+model AttemptEvent {
+  id          String           @id @default(uuid()) @db.Uuid
+  attemptId   String           @db.Uuid
+  type        AttemptEventType
+  questionId  String?          @db.Uuid
+  payload     Json?
+  ipAddress   String?
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+
+  attempt  ExamAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question Question?   @relation(fields: [questionId], references: [id], onDelete: SetNull)
+
+  @@index([attemptId, createdAt])
+}
+
+model ExamResult {
+  id                String   @id @default(uuid()) @db.Uuid
+  attemptId         String   @unique @db.Uuid
+  examId            String   @db.Uuid
+  userId            String   @db.Uuid
+  totalMarks        Int
+  obtainedMarks     Int
+  percentage        Float
+  correctCount      Int
+  incorrectCount    Int
+  unansweredCount   Int
+  passed            Boolean?
+  timeSpentSeconds  Int
+  breakdown         Json?
+  createdAt         DateTime @default(now()) @db.Timestamptz(3)
+
+  attempt ExamAttempt @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+  exam    Exam        @relation(fields: [examId], references: [id], onDelete: Restrict)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([examId])
+}

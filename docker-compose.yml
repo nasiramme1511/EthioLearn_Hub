@@ -1,0 +1,37 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: ethiolearn-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ethiolearn
+      POSTGRES_PASSWORD: ethiolearn_dev_password
+      POSTGRES_DB: ethiolearn
+    ports:
+      - "5433:5432"
+    volumes:
+      - ethiolearn_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U ethiolearn -d ethiolearn"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: ethiolearn-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6380:6379"
+    volumes:
+      - ethiolearn_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  ethiolearn_postgres_data:
+  ethiolearn_redis_data:

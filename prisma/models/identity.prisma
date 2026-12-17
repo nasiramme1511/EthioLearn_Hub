@@ -1,0 +1,247 @@
+enum RoleKey {
+  SUPER_ADMIN
+  ADMIN
+  UNIVERSITY_ADMIN
+  DEPARTMENT_ADMIN
+  CONTENT_MANAGER
+  QUESTION_REVIEWER
+  EXAM_MANAGER
+  SUPPORT_AGENT
+  STUDENT
+}
+
+enum UserStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum TokenKind {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  LOGIN
+  LOGOUT
+  PASSWORD_RESET
+  ROLE_CHANGE
+  SUSPEND
+  RESTORE
+  APPROVE
+  REJECT
+  PERMISSION_DENIED
+  SUBMISSION
+  PAYMENT
+}
+
+model User {
+  id                    String    @id @default(uuid()) @db.Uuid
+  email                 String    @unique
+  name                  String?
+  passwordHash          String?
+  image                 String?
+  emailVerified         DateTime? @db.Timestamptz(3)
+  status                UserStatus @default(PENDING_VERIFICATION)
+  universityId          String?   @db.Uuid
+  sessionInvalidatedAt  DateTime? @db.Timestamptz(3)
+  failedLoginCount      Int       @default(0)
+  lockedUntil           DateTime? @db.Timestamptz(3)
+  lastLoginAt           DateTime? @db.Timestamptz(3)
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt             DateTime? @db.Timestamptz(3)
+
+  university         University?         @relation(fields: [universityId], references: [id], onDelete: SetNull)
+  profile            Profile?
+  roles              UserRole[]
+  sessions           Session[]
+  accounts           Account[]
+  tokens             VerificationToken[]
+  auditLogs          AuditLog[]          @relation("AuditActor")
+  enrollments        StudentEnrollment[]
+  createdQuestions   Question[]          @relation("QuestionCreatedBy")
+  updatedQuestions   Question[]          @relation("QuestionUpdatedBy")
+  explanationsCreated QuestionExplanation[] @relation("ExplanationCreatedBy")
+  explanationsApproved QuestionExplanation[] @relation("ExplanationApprovedBy")
+  reviews            QuestionReview[]
+  questionVersions   QuestionVersion[]
+  attempts           ExamAttempt[]
+  results            ExamResult[]
+  createdExams       Exam[]              @relation("ExamCreatedBy")
+  examAccesses       ExamAccess[]
+  materialsCreated   Material[]          @relation("MaterialCreatedBy")
+  materialsApproved  Material[]          @relation("MaterialApprovedBy")
+  filesUploaded      MaterialFile[]
+  bookmarks          Bookmark[]
+  studyProgress      StudyProgress[]
+  studyPlans         StudyPlan[]
+  subscriptions      Subscription[]
+  payments           Payment[]
+  redemptions        CouponRedemption[]
+  usages             UsageRecord[]
+  conversations      AIConversation[]
+  activities         LearningActivity[]
+  dailyProgress      DailyProgress[]
+  leaderboardRows    LeaderboardSnapshot[]
+  notifications      Notification[]
+  tickets            SupportTicket[]
+  supportMessages    SupportMessage[]
+  platformSettings   PlatformSetting[]   @relation("SettingUpdatedBy")
+
+  @@index([universityId])
+  @@index([status])
+}
+
+model Profile {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @unique @db.Uuid
+  firstName      String?
+  lastName       String?
+  phone          String?
+  avatarUrl      String?
+  studentId      String?
+  graduationYear Int?
+  city           String?
+  region         String?
+  country        String    @default("Ethiopia")
+  bio            String?
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt      DateTime? @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Role {
+  id          String  @id @default(uuid()) @db.Uuid
+  key         RoleKey @unique
+  name        String
+  description String?
+  isGlobal    Boolean @default(false)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  users       UserRole[]
+  permissions RolePermission[]
+  accessRules ExamAccess[]
+}
+
+model Permission {
+  id          String  @id @default(uuid()) @db.Uuid
+  key         String  @unique
+  resource    String
+  action      String
+  description String?
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  roles RolePermission[]
+}
+
+model UserRole {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @db.Uuid
+  roleId       String    @db.Uuid
+  universityId String?   @db.Uuid
+  departmentId String?   @db.Uuid
+  assignedById String?   @db.Uuid
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role       Role        @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  university University? @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId, universityId, departmentId])
+  @@index([userId, roleId])
+  @@index([roleId])
+  @@index([universityId])
+  @@index([departmentId])
+}
+
+model RolePermission {
+  id           String   @id @default(uuid()) @db.Uuid
+  roleId       String   @db.Uuid
+  permissionId String   @db.Uuid
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+}
+
+model Session {
+  id           String    @id @default(uuid()) @db.Uuid
+  sessionToken String    @unique
+  userId       String    @db.Uuid
+  expires      DateTime  @db.Timestamptz(3)
+  ipAddress    String?
+  userAgent    String?
+  revokedAt    DateTime? @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                String  @id @default(uuid()) @db.Uuid
+  userId            String  @db.Uuid
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  createdAt         DateTime @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model VerificationToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  identifier String
+  tokenHash  String    @unique
+  kind       TokenKind
+  userId     String?   @db.Uuid
+  expires    DateTime  @db.Timestamptz(3)
+  consumedAt DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([identifier, kind])
+}
+
+model AuditLog {
+  id          String      @id @default(uuid()) @db.Uuid
+  actorId     String?     @db.Uuid
+  action      AuditAction
+  entityType  String
+  entityId    String?
+  universityId String?    @db.Uuid
+  description String
+  metadata    Json?
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime    @default(now()) @db.Timestamptz(3)
+
+  actor      User?       @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  university University? @relation(fields: [universityId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId])
+  @@index([universityId])
+}

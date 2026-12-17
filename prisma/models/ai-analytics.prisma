@@ -1,0 +1,111 @@
+enum AIProviderName {
+  OPENAI
+  ANTHROPIC
+  GOOGLE
+  LOCAL
+}
+
+enum AIMessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+enum ActivityType {
+  LOGIN
+  QUESTION_ANSWERED
+  EXAM_STARTED
+  EXAM_COMPLETED
+  MATERIAL_READ
+  STUDY_SESSION
+  AI_MESSAGE
+  BOOKMARK_CREATED
+}
+
+enum LeaderboardPeriod {
+  DAILY
+  WEEKLY
+  MONTHLY
+  ALL_TIME
+}
+
+model AIConversation {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  title       String
+  contextType String?
+  contextId   String?  @db.Uuid
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages AIMessage[]
+
+  @@index([userId, updatedAt])
+}
+
+model AIMessage {
+  id             String        @id @default(uuid()) @db.Uuid
+  conversationId String        @db.Uuid
+  role           AIMessageRole
+  content        String
+  model          String?
+  tokenCount     Int?
+  costMinor      Int           @default(0)
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+
+  conversation AIConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+model LearningActivity {
+  id           String       @id @default(uuid()) @db.Uuid
+  userId       String       @db.Uuid
+  universityId String?      @db.Uuid
+  type         ActivityType
+  entityType   String?
+  entityId     String?      @db.Uuid
+  metadata     Json?
+  occurredAt   DateTime     @default(now()) @db.Timestamptz(3)
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  university University? @relation(fields: [universityId], references: [id], onDelete: SetNull)
+
+  @@index([userId, occurredAt])
+  @@index([universityId, type])
+}
+
+model DailyProgress {
+  id               String   @id @default(uuid()) @db.Uuid
+  userId           String   @db.Uuid
+  date             DateTime @db.Date
+  questionsAnswered Int     @default(0)
+  minutesStudied   Int      @default(0)
+  examsCompleted   Int      @default(0)
+  averageScore     Float?
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+}
+
+model LeaderboardSnapshot {
+  id           String            @id @default(uuid()) @db.Uuid
+  universityId String?           @db.Uuid
+  courseId     String?           @db.Uuid
+  period       LeaderboardPeriod
+  userId       String            @db.Uuid
+  rank         Int
+  score        Float
+  snapshotAt   DateTime          @default(now()) @db.Timestamptz(3)
+
+  university University? @relation(fields: [universityId], references: [id], onDelete: SetNull)
+  course     Course?     @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([courseId, period, rank])
+  @@index([universityId, period])
+}

@@ -1,0 +1,14 @@
+// EthioLearn Hub — main Prisma schema.
+// Connection URL is configured in prisma.config.ts, not here (Prisma 7 convention).
+
+generator client {
+  provider      = "prisma-client"
+  output        = "../src/generated/prisma"
+  moduleFormat  = "esm"
+  generatedFileExtension = "ts"
+  importFileExtension    = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}

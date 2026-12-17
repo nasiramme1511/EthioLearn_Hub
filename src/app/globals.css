@@ -1,0 +1,420 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-brand-50: #eefbf5;
+  --color-brand-100: #d5f5e3;
+  --color-brand-200: #aceacb;
+  --color-brand-300: #78d9ac;
+  --color-brand-400: #43bf88;
+  --color-brand-500: #1fa46d;
+  --color-brand-600: #138357;
+  --color-brand-700: #106847;
+  --color-brand-800: #0f533b;
+  --color-brand-900: #0d4432;
+  --color-ink-950: #0b1720;
+  --color-ink-900: #14232f;
+  --color-ink-800: #253b4a;
+  --color-ink-700: #385465;
+  --color-ink-600: #526f80;
+  --color-ink-500: #718b99;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: #f7faf8;
+  color: var(--color-ink-900);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: var(--color-brand-200);
+  color: var(--color-brand-900);
+}
+
+.card-surface {
+  background: #ffffff;
+  border: 1px solid #e2ece6;
+  box-shadow: 0 1px 2px rgb(13 68 50 / 0.04), 0 12px 32px rgb(13 68 50 / 0.05);
+}
+
+.input-surface {
+  background: #ffffff;
+  border: 1px solid #d5e2da;
+  color: var(--color-ink-900);
+}
+
+.input-surface:focus {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+/* ---------------------------------------------------------------------------
+   Authenticated student experience theme tokens
+   Scoped to `.student-shell` so public marketing and admin workspaces keep
+   their existing light surfaces. `data-theme` on <html> switches the shell.
+--------------------------------------------------------------------------- */
+.student-shell {
+  --app-bg: #f4f7fb;
+  --app-glow: rgba(37, 99, 235, 0.07);
+  --app-header-bg: rgba(255, 255, 255, 0.9);
+  --app-nav-bg: rgba(255, 255, 255, 0.94);
+  --app-surface: #ffffff;
+  --app-surface-2: #f5f8fc;
+  --app-surface-3: #eaf1f9;
+  --app-surface-hover: #eff5fc;
+  --app-border: #e0e8f1;
+  --app-border-strong: #c8d4e3;
+  --app-text: #0b1720;
+  --app-text-secondary: #475569;
+  --app-muted: #64748b;
+  --app-accent: #2563eb;
+  --app-accent-hover: #1d4ed8;
+  --app-accent-contrast: #ffffff;
+  --app-accent-soft: #eff6ff;
+  --app-accent-border: #bfdbfe;
+  --app-accent-ring: rgba(37, 99, 235, 0.35);
+  --app-success: #0f8a5f;
+  --app-success-soft: #ecfdf5;
+  --app-success-border: #a7f3d0;
+  --app-warning: #b45309;
+  --app-warning-soft: #fffbeb;
+  --app-warning-border: #fde68a;
+  --app-pill-bg: rgba(148, 163, 184, 0.12);
+  --app-track: rgba(15, 23, 42, 0.08);
+  --app-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+  --app-shadow-strong: 0 20px 55px rgba(15, 23, 42, 0.12);
+}
+
+html[data-theme="dark"] .student-shell {
+  color-scheme: dark;
+  --app-bg: #05070b;
+  --app-glow: rgba(77, 128, 255, 0.14);
+  --app-header-bg: rgba(9, 13, 20, 0.86);
+  --app-nav-bg: rgba(15, 20, 29, 0.94);
+  --app-surface: #10151d;
+  --app-surface-2: #151b25;
+  --app-surface-3: #1b2330;
+  --app-surface-hover: #1d2635;
+  --app-border: #222b38;
+  --app-border-strong: #313d50;
+  --app-text: #f2f6fc;
+  --app-text-secondary: #a8b4c6;
+  --app-muted: #7f8ea3;
+  --app-accent: #6ea8ff;
+  --app-accent-hover: #8bbaff;
+  --app-accent-contrast: #061327;
+  --app-accent-soft: rgba(110, 168, 255, 0.14);
+  --app-accent-border: rgba(110, 168, 255, 0.36);
+  --app-accent-ring: rgba(110, 168, 255, 0.45);
+  --app-success: #34d399;
+  --app-success-soft: rgba(52, 211, 153, 0.13);
+  --app-success-border: rgba(52, 211, 153, 0.3);
+  --app-warning: #fbbf24;
+  --app-warning-soft: rgba(251, 191, 36, 0.12);
+  --app-warning-border: rgba(251, 191, 36, 0.3);
+  --app-pill-bg: rgba(148, 163, 184, 0.12);
+  --app-track: rgba(255, 255, 255, 0.09);
+  --app-shadow: 0 16px 44px rgba(0, 0, 0, 0.35);
+  --app-shadow-strong: 0 28px 70px rgba(0, 0, 0, 0.5);
+
+  /* Adapt shared ink/brand tokens so existing student pages remain readable */
+  --color-ink-950: #f4f7fb;
+  --color-ink-900: #e8eef7;
+  --color-ink-800: #d6e0ee;
+  --color-ink-700: #bcc8d9;
+  --color-ink-600: #9fadc2;
+  --color-ink-500: #8293aa;
+  --color-brand-50: rgba(52, 211, 153, 0.1);
+  --color-brand-100: rgba(52, 211, 153, 0.18);
+  --color-brand-200: rgba(52, 211, 153, 0.28);
+  --color-brand-300: rgba(52, 211, 153, 0.45);
+  --color-brand-700: #6ee7b7;
+  --color-brand-800: #a7f3d0;
+  --color-brand-900: #d1fae5;
+}
+
+.student-shell {
+  background-color: var(--app-bg);
+  background-image: radial-gradient(70% 42% at 50% 0%, var(--app-glow), transparent 72%);
+  color: var(--app-text);
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.student-shell .app-surface {
+  background-color: var(--app-surface);
+  border: 1px solid var(--app-border);
+  box-shadow: var(--app-shadow);
+}
+
+.student-shell .app-surface-flat {
+  background-color: var(--app-surface);
+  border: 1px solid var(--app-border);
+}
+
+.student-shell .app-surface-2 {
+  background-color: var(--app-surface-2);
+  border: 1px solid var(--app-border);
+}
+
+.student-shell .app-surface-hover {
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.student-shell .app-surface-hover:hover {
+  background-color: var(--app-surface-hover);
+  border-color: var(--app-border-strong);
+  box-shadow: var(--app-shadow-strong);
+}
+
+.student-shell .app-header {
+  background-color: var(--app-header-bg);
+  border-color: var(--app-border);
+  backdrop-filter: blur(18px);
+}
+
+.student-shell .app-nav {
+  background-color: var(--app-nav-bg);
+  border-color: var(--app-border-strong);
+  backdrop-filter: blur(18px);
+  box-shadow: var(--app-shadow-strong);
+}
+
+.student-shell .app-border {
+  border-color: var(--app-border);
+}
+
+.student-shell .app-border-strong {
+  border-color: var(--app-border-strong);
+}
+
+.student-shell .app-text {
+  color: var(--app-text);
+}
+
+.student-shell .app-text-secondary {
+  color: var(--app-text-secondary);
+}
+
+.student-shell .app-muted {
+  color: var(--app-muted);
+}
+
+.student-shell .app-accent {
+  color: var(--app-accent);
+}
+
+.student-shell .app-success {
+  color: var(--app-success);
+}
+
+.student-shell .app-accent-bg {
+  background-color: var(--app-accent);
+  color: var(--app-accent-contrast);
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.student-shell .app-accent-bg:hover {
+  background-color: var(--app-accent-hover);
+}
+
+.student-shell .app-accent-soft {
+  background-color: var(--app-accent-soft);
+  color: var(--app-accent);
+  border: 1px solid var(--app-accent-border);
+}
+
+.student-shell .app-success-soft {
+  background-color: var(--app-success-soft);
+  color: var(--app-success);
+  border: 1px solid var(--app-success-border);
+}
+
+.student-shell .app-warning-soft {
+  background-color: var(--app-warning-soft);
+  color: var(--app-warning);
+  border: 1px solid var(--app-warning-border);
+}
+
+.student-shell .app-icon-button {
+  background-color: var(--app-surface-2);
+  border: 1px solid var(--app-border);
+  color: var(--app-text);
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.student-shell .app-icon-button:hover {
+  background-color: var(--app-surface-3);
+  border-color: var(--app-border-strong);
+}
+
+.student-shell .app-input {
+  background-color: var(--app-surface-2);
+  border: 1px solid var(--app-border);
+  color: var(--app-text);
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.student-shell .app-input::placeholder {
+  color: var(--app-muted);
+}
+
+.student-shell .app-input:focus {
+  outline: none;
+  border-color: var(--app-accent-border);
+  box-shadow: 0 0 0 3px var(--app-accent-ring);
+  background-color: var(--app-surface);
+}
+
+.student-shell .app-pill {
+  background-color: var(--app-pill-bg);
+  border: 1px solid var(--app-border);
+  color: var(--app-text-secondary);
+}
+
+.student-shell .app-pill-accent {
+  background-color: var(--app-accent-soft);
+  border: 1px solid var(--app-accent-border);
+  color: var(--app-accent);
+}
+
+.student-shell .app-pill-success {
+  background-color: var(--app-success-soft);
+  border: 1px solid var(--app-success-border);
+  color: var(--app-success);
+}
+
+.student-shell .app-menu {
+  background-color: var(--app-surface);
+  border: 1px solid var(--app-border-strong);
+  color: var(--app-text);
+  box-shadow: var(--app-shadow-strong);
+}
+
+.student-shell .app-menu [data-highlighted] {
+  background-color: var(--app-surface-3);
+  outline: none;
+}
+
+.student-shell .app-progress-track {
+  background-color: var(--app-track);
+}
+
+.student-shell .app-progress-fill {
+  background-image: linear-gradient(90deg, var(--app-accent), var(--app-success));
+}
+
+.student-shell .app-featured-card {
+  background:
+    linear-gradient(var(--app-surface), var(--app-surface)) padding-box,
+    linear-gradient(135deg, var(--app-accent-border), var(--app-success-border)) border-box;
+  border: 1px solid transparent;
+  box-shadow: var(--app-shadow);
+}
+
+.student-shell .card-surface {
+  background-color: var(--app-surface);
+  border: 1px solid var(--app-border);
+  box-shadow: var(--app-shadow);
+}
+
+.student-shell .input-surface {
+  background-color: var(--app-surface-2);
+  border-color: var(--app-border);
+  color: var(--app-text);
+}
+
+.student-shell .input-surface:focus {
+  outline-color: var(--app-accent-ring);
+}
+
+html[data-theme="dark"] .student-shell .bg-white {
+  background-color: var(--app-surface-2);
+}
+
+/* Theme toggle icon visibility is driven purely by the html data attribute */
+.theme-toggle .icon-sun {
+  display: none;
+}
+html[data-theme="dark"] .theme-toggle .icon-sun {
+  display: block;
+}
+html[data-theme="dark"] .theme-toggle .icon-moon {
+  display: none;
+}
+
+/* Subject abbreviation tiles */
+.subject-tile {
+  background-color: var(--tile-bg);
+  color: var(--tile-fg);
+  border: 1px solid var(--tile-border);
+  transition: transform 160ms ease, filter 160ms ease;
+}
+.subject-tile[data-tone="0"] {
+  --tile-bg: rgba(14, 165, 233, 0.12);
+  --tile-fg: #0369a1;
+  --tile-border: rgba(14, 165, 233, 0.22);
+}
+.subject-tile[data-tone="1"] {
+  --tile-bg: rgba(16, 185, 129, 0.12);
+  --tile-fg: #047857;
+  --tile-border: rgba(16, 185, 129, 0.22);
+}
+.subject-tile[data-tone="2"] {
+  --tile-bg: rgba(139, 92, 246, 0.12);
+  --tile-fg: #6d28d9;
+  --tile-border: rgba(139, 92, 246, 0.22);
+}
+.subject-tile[data-tone="3"] {
+  --tile-bg: rgba(245, 158, 11, 0.13);
+  --tile-fg: #b45309;
+  --tile-border: rgba(245, 158, 11, 0.24);
+}
+.subject-tile[data-tone="4"] {
+  --tile-bg: rgba(244, 63, 94, 0.11);
+  --tile-fg: #be123c;
+  --tile-border: rgba(244, 63, 94, 0.22);
+}
+.subject-tile[data-tone="5"] {
+  --tile-bg: rgba(99, 102, 241, 0.12);
+  --tile-fg: #4338ca;
+  --tile-border: rgba(99, 102, 241, 0.22);
+}
+html[data-theme="dark"] .student-shell .subject-tile[data-tone="0"] {
+  --tile-bg: rgba(56, 189, 248, 0.12);
+  --tile-fg: #7dd3fc;
+  --tile-border: rgba(56, 189, 248, 0.22);
+}
+html[data-theme="dark"] .student-shell .subject-tile[data-tone="1"] {
+  --tile-bg: rgba(52, 211, 153, 0.12);
+  --tile-fg: #6ee7b7;
+  --tile-border: rgba(52, 211, 153, 0.22);
+}
+html[data-theme="dark"] .student-shell .subject-tile[data-tone="2"] {
+  --tile-bg: rgba(167, 139, 250, 0.13);
+  --tile-fg: #c4b5fd;
+  --tile-border: rgba(167, 139, 250, 0.22);
+}
+html[data-theme="dark"] .student-shell .subject-tile[data-tone="3"] {
+  --tile-bg: rgba(251, 191, 36, 0.12);
+  --tile-fg: #fcd34d;
+  --tile-border: rgba(251, 191, 36, 0.22);
+}
+html[data-theme="dark"] .student-shell .subject-tile[data-tone="4"] {
+  --tile-bg: rgba(251, 113, 133, 0.12);
+  --tile-fg: #fda4af;
+  --tile-border: rgba(251, 113, 133, 0.22);
+}
+html[data-theme="dark"] .student-shell .subject-tile[data-tone="5"] {
+  --tile-bg: rgba(129, 140, 248, 0.13);
+  --tile-fg: #a5b4fc;
+  --tile-border: rgba(129, 140, 248, 0.22);
+}

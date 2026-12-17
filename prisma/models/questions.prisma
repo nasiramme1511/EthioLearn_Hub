@@ -1,0 +1,216 @@
+enum QuestionType {
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+  TRUE_FALSE
+  SHORT_ANSWER
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum QuestionStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  PUBLISHED
+  REJECTED
+  ARCHIVED
+}
+
+enum ReviewDecision {
+  APPROVE
+  REJECT
+  REQUEST_CHANGES
+}
+
+enum SourceKind {
+  OFFICIAL_PAST_EXAM
+  VERIFIED_PRACTICE
+  ORIGINAL_PRACTICE
+  AI_GENERATED_UNREVIEWED
+  OTHER
+}
+
+model Topic {
+  id           String    @id @default(uuid()) @db.Uuid
+  universityId String    @db.Uuid
+  courseId     String    @db.Uuid
+  parentId     String?   @db.Uuid
+  name         String
+  description  String?
+  position     Int       @default(0)
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt    DateTime? @db.Timestamptz(3)
+
+  university    University      @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  course        Course          @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  parent        Topic?          @relation("TopicTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children      Topic[]         @relation("TopicTree")
+  questions     Question[]
+  studyProgress StudyProgress[]
+  planItems     StudyPlanItem[]
+
+  @@unique([courseId, name])
+  @@index([universityId])
+  @@index([courseId, position])
+}
+
+model Question {
+  id               String        @id @default(uuid()) @db.Uuid
+  universityId     String        @db.Uuid
+  courseId         String        @db.Uuid
+  topicId          String?       @db.Uuid
+  sourceId         String?       @db.Uuid
+  createdById      String        @db.Uuid
+  updatedById      String?       @db.Uuid
+  type             QuestionType  @default(SINGLE_CHOICE)
+  difficulty       Difficulty    @default(MEDIUM)
+  status           QuestionStatus @default(DRAFT)
+  text             String
+  fingerprint      String @unique
+  /** Canonical answer for SHORT_ANSWER questions; never returned by student projections. */
+  correctText      String?
+  /** Canonical answer for TRUE_FALSE questions; never returned by student projections. */
+  correctBoolean   Boolean?
+  points           Int           @default(1)
+  timeEstimateSeconds Int?
+  academicYear     Int?
+  version          Int           @default(1)
+  previousVersionId String?      @db.Uuid
+  createdAt        DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime      @updatedAt @db.Timestamptz(3)
+  publishedAt      DateTime?     @db.Timestamptz(3)
+  deletedAt        DateTime?     @db.Timestamptz(3)
+
+  university       University           @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  course           Course               @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  topic            Topic?               @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  source           QuestionSource?      @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  createdBy        User                 @relation("QuestionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy        User?                @relation("QuestionUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  previousVersion  Question?            @relation("QuestionVersionsChain", fields: [previousVersionId], references: [id], onDelete: SetNull)
+  nextVersions     Question[]           @relation("QuestionVersionsChain")
+  options          QuestionOption[]
+  explanations     QuestionExplanation[]
+  reviews          QuestionReview[]
+  versions         QuestionVersion[]
+  tags             QuestionTag[]
+  examQuestions    ExamQuestion[]
+  answers          AttemptAnswer[]
+  events           AttemptEvent[]
+  bookmarks        Bookmark[]
+
+  @@index([universityId, status])
+  @@index([courseId, status])
+  @@index([topicId])
+  @@index([fingerprint])
+  @@index([status, publishedAt])
+  @@index([courseId, status, difficulty])
+  @@index([topicId, status])
+  @@index([type, status])
+  @@index([universityId, courseId, status])
+}
+
+model QuestionOption {
+  id          String   @id @default(uuid()) @db.Uuid
+  questionId  String   @db.Uuid
+  position    Int
+  text        String
+  isCorrect   Boolean  @default(false)
+  explanation String?
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, position])
+}
+
+model QuestionExplanation {
+  id            String    @id @default(uuid()) @db.Uuid
+  questionId    String    @db.Uuid
+  body          String
+  createdById   String    @db.Uuid
+  approvedById  String?   @db.Uuid
+  isApproved    Boolean   @default(false)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
+
+  question    Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  createdBy   User     @relation("ExplanationCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  approvedBy  User?    @relation("ExplanationApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+}
+
+model QuestionSource {
+  id           String    @id @default(uuid()) @db.Uuid
+  universityId String?   @db.Uuid
+  name         String
+  kind         SourceKind @default(ORIGINAL_PRACTICE)
+  year         Int?
+  description  String?
+  url          String?
+  isVerified   Boolean   @default(false)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+
+  university University? @relation(fields: [universityId], references: [id], onDelete: SetNull)
+  questions  Question[]
+
+  @@unique([universityId, name])
+  @@index([kind])
+}
+
+model QuestionReview {
+  id          String         @id @default(uuid()) @db.Uuid
+  questionId  String         @db.Uuid
+  reviewerId  String         @db.Uuid
+  decision    ReviewDecision
+  comment     String?
+  reviewedAt  DateTime       @default(now()) @db.Timestamptz(3)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  reviewer User     @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([questionId, reviewedAt])
+}
+
+model QuestionVersion {
+  id          String   @id @default(uuid()) @db.Uuid
+  questionId  String   @db.Uuid
+  version     Int
+  snapshot    Json
+  changedById String   @db.Uuid
+  changeNote  String?
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  question  Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  changedBy User     @relation(fields: [changedById], references: [id], onDelete: Restrict)
+
+  @@unique([questionId, version])
+}
+
+model Tag {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique
+  slug      String   @unique
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  questions QuestionTag[]
+}
+
+model QuestionTag {
+  id         String   @id @default(uuid()) @db.Uuid
+  questionId String   @db.Uuid
+  tagId      String   @db.Uuid
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  tag      Tag       @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, tagId])
+  @@index([tagId])
+}

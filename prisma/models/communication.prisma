@@ -1,0 +1,109 @@
+enum NotificationType {
+  INFO
+  SUCCESS
+  WARNING
+  EXAM_REMINDER
+  PAYMENT
+  SYSTEM
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING
+  RESOLVED
+  CLOSED
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum MessageSender {
+  STUDENT
+  AGENT
+  SYSTEM
+}
+
+enum PlatformSettingType {
+  STRING
+  NUMBER
+  BOOLEAN
+  JSON
+}
+
+model Notification {
+  id           String           @id @default(uuid()) @db.Uuid
+  userId       String           @db.Uuid
+  universityId String?          @db.Uuid
+  type         NotificationType @default(INFO)
+  title        String
+  body         String
+  data         Json?
+  isRead       Boolean          @default(false)
+  readAt       DateTime?        @db.Timestamptz(3)
+  createdAt    DateTime         @default(now()) @db.Timestamptz(3)
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  university University? @relation(fields: [universityId], references: [id], onDelete: SetNull)
+
+  @@index([userId, isRead, createdAt])
+}
+
+model NotificationTemplate {
+  id        String           @id @default(uuid()) @db.Uuid
+  key       String           @unique
+  subject   String
+  body      String
+  type      NotificationType @default(INFO)
+  isActive  Boolean          @default(true)
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+}
+
+model SupportTicket {
+  id           String        @id @default(uuid()) @db.Uuid
+  userId       String        @db.Uuid
+  universityId String?       @db.Uuid
+  subject      String
+  status       TicketStatus  @default(OPEN)
+  priority     TicketPriority @default(MEDIUM)
+  category     String?
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
+
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  university University?     @relation(fields: [universityId], references: [id], onDelete: SetNull)
+  messages  SupportMessage[]
+
+  @@index([userId, status])
+  @@index([status, priority])
+}
+
+model SupportMessage {
+  id         String        @id @default(uuid()) @db.Uuid
+  ticketId   String        @db.Uuid
+  senderId   String?       @db.Uuid
+  senderType MessageSender @default(STUDENT)
+  body       String
+  createdAt  DateTime      @default(now()) @db.Timestamptz(3)
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  sender User?         @relation(fields: [senderId], references: [id], onDelete: SetNull)
+
+  @@index([ticketId, createdAt])
+}
+
+model PlatformSetting {
+  id          String              @id @default(uuid()) @db.Uuid
+  key         String              @unique
+  type        PlatformSettingType @default(STRING)
+  value       String
+  description String?
+  updatedById String?             @db.Uuid
+  updatedAt   DateTime            @updatedAt @db.Timestamptz(3)
+
+  updatedBy User? @relation("SettingUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+}

@@ -1,0 +1,196 @@
+enum BillingPeriod {
+  MONTHLY
+  YEARLY
+  LIFETIME
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  TRIALING
+  PAST_DUE
+  CANCELED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  INITIATED
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+  VERIFIED
+}
+
+enum PaymentEventType {
+  INITIALIZED
+  CHECKOUT_REDIRECT
+  WEBHOOK_RECEIVED
+  VERIFICATION_SUCCESS
+  VERIFICATION_FAILED
+  ACTIVATED
+  FAILED
+  REFUNDED
+  DUPLICATE_IGNORED
+}
+
+enum UsagePeriod {
+  DAILY
+  MONTHLY
+}
+
+enum CouponType {
+  PERCENT
+  FIXED
+}
+
+enum CouponRedemptionStatus {
+  ACTIVE
+  REDEEMED
+  EXPIRED
+  VOID
+}
+
+model Plan {
+  id            String        @id @default(uuid()) @db.Uuid
+  key           String        @unique
+  name          String
+  description   String?
+  priceMinor    Int           @default(0)
+  currency      String        @default("ETB")
+  billingPeriod BillingPeriod @default(MONTHLY)
+  isActive      Boolean       @default(true)
+  isDefault     Boolean       @default(false)
+  sortOrder     Int           @default(0)
+  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
+
+  features      PlanFeature[]
+  subscriptions Subscription[]
+  payments      Payment[]
+
+  @@index([isActive])
+}
+
+model PlanFeature {
+  id          String      @id @default(uuid()) @db.Uuid
+  planId      String      @db.Uuid
+  featureKey  String
+  limitValue  Int?
+  isEnabled   Boolean     @default(true)
+  period      UsagePeriod?
+  description String?
+  createdAt   DateTime    @default(now()) @db.Timestamptz(3)
+
+  plan Plan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, featureKey])
+}
+
+model Subscription {
+  id                String             @id @default(uuid()) @db.Uuid
+  userId            String             @db.Uuid
+  planId            String             @db.Uuid
+  status            SubscriptionStatus @default(ACTIVE)
+  startsAt          DateTime           @default(now()) @db.Timestamptz(3)
+  endsAt            DateTime?          @db.Timestamptz(3)
+  canceledAt        DateTime?          @db.Timestamptz(3)
+  provider          String?
+  providerReference String?
+  autoRenew         Boolean            @default(false)
+  createdAt         DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @db.Timestamptz(3)
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan     Plan      @relation(fields: [planId], references: [id], onDelete: Restrict)
+  payments Payment[]
+
+  @@index([userId, status])
+  @@index([status, endsAt])
+}
+
+model Payment {
+  id                String        @id @default(uuid()) @db.Uuid
+  userId            String        @db.Uuid
+  planId            String?       @db.Uuid
+  subscriptionId    String?       @db.Uuid
+  provider          String
+  providerReference String        @unique
+  amountMinor       Int
+  currency          String        @default("ETB")
+  status            PaymentStatus @default(INITIATED)
+  checkoutUrl       String?
+  paidAt            DateTime?     @db.Timestamptz(3)
+  failureReason     String?
+  metadata          Json?
+  createdAt         DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime      @updatedAt @db.Timestamptz(3)
+
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan       Plan?          @relation(fields: [planId], references: [id], onDelete: Restrict)
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  events     PaymentEvent[]
+  redemption CouponRedemption?
+
+  @@index([userId, createdAt])
+  @@index([provider, status])
+  @@index([planId])
+}
+
+model PaymentEvent {
+  id              String           @id @default(uuid()) @db.Uuid
+  paymentId       String           @db.Uuid
+  provider        String
+  providerEventId String
+  type            PaymentEventType
+  signatureValid  Boolean          @default(false)
+  payload         Json?
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerEventId])
+  @@index([paymentId, createdAt])
+}
+
+model UsageRecord {
+  id         String      @id @default(uuid()) @db.Uuid
+  userId     String      @db.Uuid
+  featureKey String
+  period     UsagePeriod
+  periodKey  String
+  count      Int         @default(0)
+  updatedAt  DateTime    @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, featureKey, periodKey])
+}
+
+model Coupon {
+  id              String      @id @default(uuid()) @db.Uuid
+  code            String      @unique
+  type            CouponType
+  value           Int
+  currency        String?
+  maxRedemptions  Int?
+  expiresAt       DateTime?   @db.Timestamptz(3)
+  isActive        Boolean     @default(true)
+  createdAt       DateTime    @default(now()) @db.Timestamptz(3)
+
+  redemptions CouponRedemption[]
+}
+
+model CouponRedemption {
+  id         String                 @id @default(uuid()) @db.Uuid
+  couponId   String                 @db.Uuid
+  userId     String                 @db.Uuid
+  paymentId  String?                @unique @db.Uuid
+  status     CouponRedemptionStatus @default(ACTIVE)
+  redeemedAt DateTime               @default(now()) @db.Timestamptz(3)
+
+  coupon  Coupon  @relation(fields: [couponId], references: [id], onDelete: Restrict)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payment Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+
+  @@unique([couponId, userId])
+}
